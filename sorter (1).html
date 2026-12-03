@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Не повезло · сортировка карточек</title>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Rubik:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--dust:#c48f9b;--dust-l:#e2c2c8;--paper:#f2e6e4;--ink:#140a0d;--wine:#7a1b38;
+  --head:'Oswald','Arial Narrow',Impact,sans-serif;--body:'Rubik','Segoe UI',Arial,sans-serif}
+*{box-sizing:border-box;margin:0;padding:0;border-radius:0}
+body{font-family:var(--body);color:var(--ink);background-color:var(--dust);
+  background-image:linear-gradient(rgba(20,10,13,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(20,10,13,.07) 1px,transparent 1px);
+  background-size:32px 32px;padding-bottom:60px}
+button{font-family:inherit;cursor:pointer}
+.tape{height:14px;background:repeating-linear-gradient(-45deg,var(--ink) 0 12px,var(--dust) 12px 24px)}
+.wrap{max-width:980px;margin:0 auto;padding:0 14px}
+header{padding:22px 0 12px}
+h1{font-family:var(--head);font-weight:700;font-size:clamp(34px,7vw,60px);text-transform:uppercase;line-height:.9}
+h1 small{display:block;font-size:.34em;letter-spacing:.22em;font-weight:500;margin-top:8px}
+.help{background:var(--paper);border:3px solid var(--ink);box-shadow:6px 6px 0 var(--ink);padding:14px 16px;margin:10px 0 18px;line-height:1.5;font-size:14px}
+.help b{font-weight:600}
+.bar{position:sticky;top:0;z-index:10;background:var(--dust);padding:10px 0;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.btn{font-family:var(--head);font-weight:700;font-size:15px;text-transform:uppercase;letter-spacing:.1em;
+  background:var(--ink);color:var(--paper);border:3px solid var(--ink);padding:9px 16px;box-shadow:4px 4px 0 var(--wine);transition:.1s}
+.btn:hover{transform:translate(-1px,-1px);box-shadow:6px 6px 0 var(--wine)}
+.btn:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--wine)}
+.btn.w{background:var(--wine);box-shadow:4px 4px 0 var(--ink)}
+.btn.ghost{background:var(--paper);color:var(--ink);box-shadow:4px 4px 0 var(--ink)}
+.status{font-family:var(--head);letter-spacing:.1em;text-transform:uppercase;margin-left:auto;font-size:14px}
+.status.bad{color:var(--wine);font-weight:700}
+
+#list{display:flex;flex-direction:column;gap:6px;margin-top:6px}
+.row{display:grid;grid-template-columns:44px 30px 1fr 84px 34px 34px 34px;gap:8px;align-items:center;
+  background:var(--paper);border:3px solid var(--ink);padding:6px 8px;position:relative}
+@media(max-width:640px){.row{grid-template-columns:34px 24px 1fr 64px;} .row .ar{display:none}}
+.row.bad{background:#f3c9cf}
+.row.flash{animation:fl 1.2s}
+@keyframes fl{0%,60%{background:#fff;box-shadow:0 0 0 4px var(--wine)}100%{box-shadow:none}}
+.row.dragging{opacity:.35}
+.row.drop-before::before,.row.drop-after::after{content:"";position:absolute;left:-3px;right:-3px;height:6px;background:var(--wine);z-index:2}
+.row.drop-before::before{top:-7px}
+.row.drop-after::after{bottom:-7px}
+.idx{font-family:var(--head);font-weight:700;font-size:20px;text-align:center}
+.handle{font-family:var(--head);font-size:22px;text-align:center;cursor:grab;user-select:none;line-height:1}
+.row input.t{width:100%;font:inherit;font-weight:500;font-size:14px;border:2px solid transparent;background:transparent;padding:6px}
+.row input.t:focus,.row input.v:focus{border-color:var(--ink);background:#fff;outline:none}
+.row input.v{width:100%;font-family:var(--head);font-weight:700;font-size:20px;text-align:center;border:2px solid var(--ink);background:var(--ink);color:var(--paper);padding:3px}
+.row input.v:focus{color:var(--ink)}
+.ar{width:34px;height:34px;border:2px solid var(--ink);background:var(--dust-l);font-family:var(--head);font-weight:700;font-size:16px}
+.ar:hover{background:var(--ink);color:var(--paper)}
+.mine{display:inline-block;font-size:11px;font-family:var(--head);letter-spacing:.1em;background:var(--wine);color:var(--paper);padding:0 5px;margin-left:6px;vertical-align:middle}
+.add{display:flex;gap:10px;margin-top:20px;flex-wrap:wrap}
+.add input{flex:1;min-width:220px;font:inherit;font-weight:500;padding:10px 12px;border:3px solid var(--ink);background:#fff}
+.out{margin-top:26px;background:var(--paper);border:3px solid var(--ink);box-shadow:6px 6px 0 var(--ink);padding:14px}
+.out h2{font-family:var(--head);font-size:18px;letter-spacing:.14em;text-transform:uppercase;margin-bottom:8px}
+.out textarea{width:100%;height:220px;font-family:ui-monospace,Consolas,monospace;font-size:12px;padding:8px;border:3px solid var(--ink);background:#fff}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--paper);font-family:var(--head);letter-spacing:.1em;
+  text-transform:uppercase;padding:10px 20px;z-index:50;opacity:0;pointer-events:none;transition:.2s}
+.toast.on{opacity:1}
+</style>
+</head>
+<body>
+<div class="tape"></div>
+<div class="wrap">
+  <header>
+    <h1>Не повезло<small>сортировка карточек</small></h1>
+  </header>
+
+  <div class="help">
+    <b>Как пользоваться.</b> Хватай карточку за значок <b>⠿</b> и тащи между двумя другими: она <b>вставится между ними</b>, остальные раздвинутся. На телефоне двигай стрелками ↑ ↓.
+    Баллы перенесённой карточки пересчитываются автоматически: она получает значение ровно посередине между новыми соседями, остальные не меняются.
+    Число можно поправить руками. Если порядок и баллы не совпадают, строка станет розовой.
+    Всё сохраняется в браузере. Когда закончишь, нажми «Скопировать для игры».
+  </div>
+
+  <div class="bar">
+    <button class="btn w" id="copyBtn">Скопировать для игры</button>
+    <button class="btn ghost" id="csvBtn">Скачать CSV</button>
+    <button class="btn ghost" id="evenBtn">Пересчитать баллы ровно</button>
+    <button class="btn ghost" id="resetBtn">Вернуть исходные</button>
+    <span class="status" id="status"></span>
+  </div>
+
+  <div id="list"></div>
+
+  <div class="add">
+    <input id="newText" placeholder="Новая ситуация (добавится в конец, потом перетащи куда нужно)">
+    <button class="btn" id="addBtn">Добавить</button>
+  </div>
+
+  <div class="out">
+    <h2>Код для игры</h2>
+    <p style="font-size:13px;line-height:1.5;margin-bottom:8px">Скопируй и замени в файле игры (<b>ne-povezlo.html</b>) блок <code>const CARDS = [ ... ];</code>. Или просто отправь это мне, и я обновлю игру.</p>
+    <textarea id="code" readonly></textarea>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const INITIAL = [
+  {v:0.5, t:"Закончилась любимая тушь", mine:1},
+  {v:1, t:"Сел наушник", mine:1},
+  {v:1.5, t:"Попа съела трусы", mine:1},
+  {v:2, t:"В кофейне перепутали заказ и дали овсяное молоко вместо обычного"},
+  {v:2.5, t:"Любимый актёр оказался геем", mine:1},
+  {v:3, t:"Увидела спойлер к сериалу", mine:1},
+  {v:3.5, t:"Доставка цветов оказалась от мошенника", mine:1},
+  {v:4, t:"Наступила в лужу в новых белых кроссовках"},
+  {v:4.5, t:"Села на жвачку в трамвае"},
+  {v:5, t:"Сгорел фен", mine:1},
+  {v:5.5, t:"Курьер оставил посылку у чужой двери и уехал"},
+  {v:6, t:"Дикпик в директе", mine:1},
+  {v:6.5, t:"Села зарядка, а повербанк остался дома"},
+  {v:7, t:"Провела весь день с расстёгнутой молнией на джинсах", mine:1},
+  {v:7.5, t:"Ребёнок пинает твоё кресло в самолёте все шесть часов"},
+  {v:8, t:"Опоздала на последнюю электричку домой"},
+  {v:8.5, t:"Залила клавиатуру кофе"},
+  {v:9, t:"Пролила красное вино на белый диван — но на чужой :)"},
+  {v:9.5, t:"Карту отклонили на кассе, а за спиной очередь"},
+  {v:10, t:"Чел заказал тебе такси с оплатой наличными"},
+  {v:10.5, t:"Постирала белое с красным, последствия очевидны", mine:1},
+  {v:11, t:"Уронила телефон в унитаз", mine:1},
+  {v:11.5, t:"Пришла на свидание, а там человек, с которым ты уже встречалась", mine:1},
+  {v:12, t:"На собеседовании весь разговор в зубах была зелень"},
+  {v:12.5, t:"Пришла в гости, а в носке дырка"},
+  {v:13, t:"«Ну когда уже дети?» — спрашивает троюродная тётя", mine:1},
+  {v:13.5, t:"Случайно лайкнула трёхлетнее фото бывшего"},
+  {v:14, t:"Потеряла единственную серёжку из пары, подаренной бабушкой"},
+  {v:14.5, t:"Твоя лучшая подруга переезжает в другую страну", mine:1},
+  {v:15, t:"Купальник развязался в общественном месте", mine:1},
+  {v:15.5, t:"Порвала джинсы сзади в людном месте"},
+  {v:16, t:"Вместо подруги прислала секси фото маме"},
+  {v:16.5, t:"Задержка менструации", mine:1},
+  {v:17, t:"Пришла на семейный ужин в костюме Playboy-кролика", mine:1},
+  {v:17.5, t:"Забыла выключить микрофон на созвоне и издала очень неприличный звук"},
+  {v:18, t:"Вылез ужасный прыщ за день до фотосессии"},
+  {v:18.5, t:"У соседей начался ремонт, стартуют каждый день по будням в 7 утра", mine:1},
+  {v:19, t:"Купила туфли за ПОЛЗАРПЛАТЫ, а они ужасно жмут. Возвращать поздно", mine:1},
+  {v:19.5, t:"По договору аренды нельзя заводить питомца", mine:1},
+  {v:20, t:"Опоздала на самолёт на пять минут"},
+  {v:20.5, t:"Потеряли багаж в аэропорту — отпуск без вещей"},
+  {v:21, t:"Проспала собеседование, к которому готовилась неделю"},
+  {v:21.5, t:"Молодой человек забыл о вашей годовщине", mine:1},
+  {v:22, t:"Забыла дома пропуск, и охрана не пускает на работу"},
+  {v:22.5, t:"Потеряла паспорт за день до вылета"},
+  {v:23, t:"Заболела в первый же день отпуска"},
+  {v:23.5, t:"Забронировала отель, а его не существует"},
+  {v:24, t:"Пришла на творческие курсы в «день обнажённых моделей». Единственная — голой, потому что не получила письмо об отмене", mine:1},
+  {v:24.5, t:"Коллега выдал твою идею за свою на планёрке"},
+  {v:25, t:"Увидела рабочий чат, где коллеги обсуждают тебя"},
+  {v:25.5, t:"Тебя забыли позвать на день рождения общей подруги"},
+  {v:26, t:"Случайно отправила коллегам нюдсы", mine:1},
+  {v:26.5, t:"Тебе отказали в визе, а билеты уже куплены"},
+  {v:27, t:"Застряла в лифте на два часа без связи"},
+  {v:27.5, t:"Тебя стошнило в такси, и водитель требует штраф"},
+  {v:28, t:"Парень отменил свидание, когда ты уже сидела в ресторане"},
+  {v:28.5, t:"Хозяйка квартиры подняла аренду на тридцать процентов"},
+  {v:29, t:"Съела что-то несвежее и весь день провела в обнимку с туалетом", mine:1},
+  {v:29.5, t:"Нужно удалять сразу два зуба мудрости"},
+  {v:30, t:"Захлопнулась дверь от квартиры, ключи остались внутри", mine:1},
+  {v:30.5, t:"Партнер начал с тобой встречаться из-за спора с другом", mine:1},
+  {v:31, t:"На вечеринке встретила бывшего с новой девушкой", mine:1},
+  {v:31.5, t:"Разбила дорогую вазу в гостях у родителей парня"},
+  {v:32, t:"ugly стрижка", mine:1},
+  {v:32.5, t:"Мама парня при тебе сказала, что ты ему не пара"},
+  {v:33, t:"Отказали в работе мечты после пяти этапов собеседований"},
+  {v:33.5, t:"Оступилась на лестнице и сильно растянула лодыжку", mine:1},
+  {v:34, t:"Соседи сверху залили твою квартиру"},
+  {v:34.5, t:"Месяц без горячей воды", mine:1},
+  {v:35, t:"Подруга рассказала всем твой страшный секрет"},
+  {v:35.5, t:"Отчислили за год до диплома"},
+  {v:36, t:"Случайно узнала, что тебя удочерили", mine:1},
+  {v:36.5, t:"Хозяин квартиры внезапно выселяет тебя за неделю"},
+  {v:37, t:"Ноут откинулся, резервной копии нет"},
+  {v:37.5, t:"Уволили с работы", mine:1},
+  {v:38, t:"Пришлось переехать обратно к родителям из-за финансовых трудностей", mine:1},
+  {v:38.5, t:"Друг разбил твою машину", mine:1},
+  {v:39, t:"Сломала руку"},
+  {v:39.5, t:"Твои личные фото и переписки слили"},
+  {v:40, t:"Затопила соседей снизу, теперь платишь за их ремонт"},
+  {v:40.5, t:"Увидела отца голым", mine:1},
+  {v:41, t:"Мама нашла твой личный дневник и зачитала его родственникам"},
+  {v:41.5, t:"Тебя публично затравили в соцсетях из-за одного неудачного поста"},
+  {v:42, t:"Квартиру обокрали, пока ты была в отпуске"},
+  {v:42.5, t:"Подруга начала встречаться с твоим бывшим"},
+  {v:43, t:"Нашла в телефоне партнёра переписку с другой"},
+  {v:43.5, t:"Получила огромный штраф за нарушение, которого не совершала"},
+  {v:44, t:"Забыла в поезде сумку с документами и ноутбуком"},
+  {v:44.5, t:"Тебя понизили в должности без объяснения причин"},
+  {v:45, t:"Подхватила грипп с осложнениями и месяц не работала"},
+  {v:45.5, t:"Тебя бросили сообщением в мессенджере"},
+  {v:46, t:"Потерялась кошка, а объявления не помогают"},
+  {v:46.5, t:"Залог за квартиру так и не вернули"},
+  {v:47, t:"Нашла у партнёра в поиске «как расстаться и не обидеть»"},
+  {v:47.5, t:"Нашла на себе клеща и неделю ждала анализов"},
+  {v:48, t:"Партнёр спустил ваши общие накопления на ставки"},
+  {v:48.5, t:"Потеряла работу в день, когда подписала ипотеку"},
+  {v:49, t:"Сломала два ребра, катаясь на самокате"},
+  {v:49.5, t:"Коллега пустил слух, что ты спишь с начальником"},
+  {v:50, t:"Ограбили на улице"},
+  {v:50.5, t:"Тебя преследует незнакомец, и ты боишься ходить одна по вечерам"},
+  {v:51, t:"Укусила уличная собака"},
+  {v:51.5, t:"Родители решили развестись", mine:1},
+  {v:52, t:"Затяжной развод: он делит каждую вилку"},
+  {v:52.5, t:"Травма, из-за которой больше не сможешь заниматься любимым делом", mine:1},
+  {v:53, t:"Тебе пришло требование погасить чужой кредит"},
+  {v:53.5, t:"Стартап прогорел, остались долги"},
+  {v:54, t:"Полгода без работы, деньги на исходе"},
+  {v:54.5, t:"Коллега подставил тебя перед начальством, и ты лишилась премии"},
+  {v:55, t:"У твоего партнёра есть ребёнок от прошлых отношений, о котором он не рассказывал", mine:1},
+  {v:55.5, t:"Потеряла сознание в метро и очнулась без телефона и сумки"},
+  {v:56, t:"Партнёр изменяет тебе с твоей подругой", mine:1},
+  {v:56.5, t:"Не поступила в университет мечты после трёх лет подготовки"},
+  {v:57, t:"Выяснилось, что партнёр вёл двойную жизнь"},
+  {v:57.5, t:"Узнала, что муж тайно подменил твои противозачаточные: он хочет ребёнка, ты НЕТ", mine:1},
+  {v:58, t:"Нашла порно-видео своих родителей", mine:1},
+  {v:58.5, t:"Одна в чужой стране без денег и документов", mine:1},
+  {v:59, t:"Потеряла все накопления из-за финансовой пирамиды"},
+  {v:59.5, t:"Лучший друг перестал общаться без объяснений"},
+  {v:60, t:"Любимому питомцу поставили серьёзный диагноз"},
+  {v:60.5, t:"Попала в ДТП"},
+  {v:61, t:"Партнёр сказал, что разлюбил, и ушёл в твой день рождения"},
+  {v:61.5, t:"Умер любимый питомец"},
+  {v:62, t:"Тебя ограбили в собственной квартире, пока ты была дома"},
+  {v:62.5, t:"Врачи сказали, что забеременеть самой будет трудно"},
+  {v:63, t:"Незапланированная беременность", mine:1},
+  {v:63.5, t:"Узнала, что у твоего отца давно вторая семья"},
+  {v:64, t:"Бабушка в реанимации"},
+  {v:64.5, t:"День свадьбы. Ты в платье, а жених не пришёл", mine:1},
+  {v:65, t:"Нашла мёртвого человека в своей постели", mine:1},
+  {v:65.5, t:"Работодатель исчез, не заплатив зарплату за полгода"},
+  {v:66, t:"Обвинили в преступлении, которое ты не совершала, грозит срок"},
+  {v:66.5, t:"Муж ушёл, оставив долги, о которых ты не знала"},
+  {v:67, t:"Бродячая собака искусала лицо, остались шрамы"},
+  {v:67.5, t:"Тебя лишили прав на три года за пьяную езду"},
+  {v:68, t:"Узнала о беременности, а партнёр сказал, что ребёнок не его"},
+  {v:68.5, t:"Тебя уволили сразу после новости о беременности"},
+  {v:69, t:"Умерла любимая бабушка, а ты не успела попрощаться"},
+  {v:69.5, t:"Тебя уволили с позором и внесли в чёрный список отрасли"},
+  {v:70, t:"Квартиру залило, а страховая отказала в выплате"},
+  {v:70.5, t:"Тебя депортировали из страны без объяснений"},
+  {v:71, t:"Потеряла ребёнка на раннем сроке беременности", mine:1},
+  {v:71.5, t:"Потеряла лучшую подругу детства"},
+  {v:72, t:"Осталась без дома после наводнения"},
+  {v:72.5, t:"Мошенники оформили на тебя кредит на несколько миллионов"},
+  {v:73, t:"Выяснилось, что подруга годами воровала у тебя деньги"},
+  {v:73.5, t:"Тебя шантажируют интимным видео и требуют деньги"},
+  {v:74, t:"Тяжёлое хроническое заболевание", mine:1},
+  {v:74.5, t:"Попала под машину, полгода реабилитации"},
+  {v:75, t:"Операция прошла с осложнениями, шрамы на всю жизнь"},
+  {v:75.5, t:"Тебя оклеветали в университете, и ты потеряла грант и репутацию"},
+  {v:76, t:"Умер отец, с которым ты так и не помирилась"},
+  {v:76.5, t:"Взрыв газа в соседнем подъезде, дом признан аварийным"},
+  {v:77, t:"От тебя отказалась вся семья"},
+  {v:77.5, t:"Нашла в съёмной квартире скрытую камеру"},
+  {v:78, t:"Диагностировали рак на ранней стадии"},
+  {v:78.5, t:"Банкротство: за долги забрали квартиру"},
+  {v:79, t:"Тебя использовали для чужой аферы, и ты под следствием"},
+  {v:79.5, t:"Попала в аварию, в которой погиб друг"},
+  {v:80, t:"Ожоги лица, впереди несколько пластических операций"},
+  {v:80.5, t:"За одну неделю потеряла работу, жильё и парня"},
+  {v:81, t:"Ампутировали не ту ногу", mine:1},
+  {v:81.5, t:"Потеряла ребёнка в торговом центре на три часа"},
+  {v:82, t:"Потеряла зрение", mine:1},
+  {v:82.5, t:"Тебя посадили на пять лет по ложному обвинению"},
+  {v:83, t:"Умерла мама"},
+  {v:83.5, t:"О смерти близкого узнала только через неделю после похорон"},
+  {v:84, t:"Попала в секту и два года не могла уйти"},
+  {v:84.5, t:"Тебя лишили профессиональной лицензии, карьера закончена"},
+  {v:85, t:"Потеряла голос после операции"},
+  {v:85.5, t:"Умерла лучшая подруга"},
+  {v:86, t:"На тебя напали ночью на улице, ты потеряла сознание"},
+  {v:86.5, t:"Жених оказался аферистом и вынес все твои деньги"},
+  {v:87, t:"Потеряла обоих родителей в один год"},
+  {v:87.5, t:"Муж погиб, оставив тебя с долгами и маленьким ребёнком"},
+  {v:88, t:"Тяжёлая болезнь ребёнка, на лечение нужны миллионы"},
+  {v:88.5, t:"Опека забрала у тебя ребёнка"},
+  {v:89, t:"Диагностировали болезнь, лечение которой займёт годы"},
+  {v:89.5, t:"Дом сгорел из-за пожара", mine:1},
+  {v:90, t:"Умерла младшая сестра"},
+  {v:90.5, t:"Диагностировали неизлечимую болезнь"},
+  {v:91, t:"Тебя держали в психиатрической больнице против воли"},
+  {v:91.5, t:"Тебя обвинили в убийстве, и все отвернулись"},
+  {v:92, t:"Тебя похитили и месяц держали в подвале"},
+  {v:92.5, t:"Единственная выжила в аварии, где погибли все пассажиры"},
+  {v:93, t:"Ураган разрушил город, ты потеряла дом и работу"},
+  {v:93.5, t:"Тебя парализовало на несколько месяцев из-за редкой болезни"},
+  {v:94, t:"Заразилась тяжёлой инфекцией, неделю боролась за жизнь"},
+  {v:94.5, t:"Стала причиной аварии, в которой погиб человек"},
+  {v:95, t:"Три дня выбиралась из леса без связи и воды"},
+  {v:95.5, t:"Потеряла память и не помнишь, кто ты и откуда", mine:1},
+  {v:96, t:"Пережила падение с высоты и осталась парализованной", mine:1},
+  {v:96.5, t:"Осталась жива после кораблекрушения, но потеряла всех близких", mine:1},
+  {v:97, t:"Укусила ядовитая змея в походе вдали от больницы"},
+  {v:97.5, t:"Очнулась в больнице после пяти лет комы"},
+  {v:98, t:"Просидела сутки под завалами после землетрясения"},
+  {v:98.5, t:"Врачи дали три месяца жизни"},
+  {v:99, t:"Оказалась у подножия вулкана в день извержения"},
+  {v:99.5, t:"Самолёт теряет управление, и ты это понимаешь"},
+  {v:100, t:"Сгорела заживо", mine:1}
+];
+const KEY = "ne-povezlo-sorter-v5";
+const $ = id => document.getElementById(id);
+const base = () => INITIAL.map(c=>({v:c.v,t:c.t,mine:c.mine?1:0})).sort((a,b)=>a.v-b.v);
+let cards = base();
+try{ const sv = JSON.parse(localStorage.getItem(KEY)); if(Array.isArray(sv)&&sv.length) cards = sv; }catch(e){}
+const H = x => Math.round(x*2)/2;     // округление до кратного 0,5
+cards.forEach((c,j)=>{                 // если в сохранённом есть не кратные 0,5 (например 3,25), приводим к 0,5
+  const was = Math.abs(c.v*2-Math.round(c.v*2))<1e-9;
+  c.v = Math.max(0.5,Math.min(100,H(c.v)));
+  if(!was && j>0 && c.v<=cards[j-1].v) c.v = cards[j-1].v+0.5;
+});
+const save = () => { try{ localStorage.setItem(KEY, JSON.stringify(cards)); }catch(e){} };
+const fmt = v => String(Math.round(v*100)/100).replace(".",",");
+const toast = m => { const t=$("toast"); t.textContent=m; t.classList.add("on"); clearTimeout(toast.h); toast.h=setTimeout(()=>t.classList.remove("on"),1600); };
+
+/* ---------- расчёт баллов при вставке ---------- */
+function assign(i){
+  const n = cards.length;
+  const lo = i>0 ? cards[i-1].v : 0;
+  const hi = i<n-1 ? cards[i+1].v : 100.5;
+  const mid = (lo+hi)/2;
+  let best = null;                       // ближайшее к середине число, кратное 0,5, строго между соседями
+  for(let k=Math.floor(lo*2)+1; k<hi*2; k++){
+    const v = k/2; if(v<0.5 || v>100) continue;
+    if(best===null || Math.abs(v-mid)<Math.abs(best-mid)) best = v;
+  }
+  if(best!==null){ cards[i].v = best; return {ok:true,shifted:false}; }
+
+  // между соседями нет свободного числа: сдвигаем соседей на 0,5 (в ту сторону, где сдвигать меньше)
+  const snap = cards.map(c=>c.v);
+  const fwd = ()=>{ const a=snap.slice(); a[i]= i>0 ? a[i-1]+0.5 : 0.5;
+    for(let j=i+1;j<n;j++) if(a[j]<=a[j-1]) a[j]=a[j-1]+0.5;
+    return a[n-1]<=100 ? a : null; };
+  const back = ()=>{ const a=snap.slice(); a[i]= i<n-1 ? a[i+1]-0.5 : 100;
+    for(let j=i-1;j>=0;j--) if(a[j]>=a[j+1]) a[j]=a[j+1]-0.5;
+    return a[0]>=0.5 ? a : null; };
+  const f=fwd(), bk=back();
+  const cnt = a => a ? a.filter((v,k)=>v!==snap[k]).length : Infinity;
+  const pick = cnt(f)<=cnt(bk) ? f : bk;
+  if(!pick) return {ok:false};
+  pick.forEach((v,k)=>{ cards[k].v = v; });
+  return {ok:true,shifted:true};
+}
+function move(from,to){          // to = индекс вставки до удаления
+  if(to>from) to--;
+  if(to===from) return;
+  const [c] = cards.splice(from,1);
+  cards.splice(to,0,c);
+  const r = assign(to);
+  save(); render(to);
+  if(!r.ok) toast("Нет места на шкале: нажми «Пересчитать баллы ровно»");
+  else if(r.shifted) toast("Соседние карточки сдвинулись на 0,5");
+}
+
+/* ---------- список ---------- */
+let dragFrom = null;
+function render(flashIdx){
+  const list = $("list"); list.innerHTML = "";
+  let bad = 0;
+  cards.forEach((c,i)=>{
+    const isBad = i>0 && c.v<=cards[i-1].v; if(isBad) bad++;
+    const r = document.createElement("div");
+    r.className = "row"+(isBad?" bad":"")+(i===flashIdx?" flash":"");
+    r.dataset.i = i;
+    r.innerHTML = `
+      <div class="idx">${i+1}</div>
+      <div class="handle" title="Перетащить">⠿</div>
+      <input class="t" value="${esc(c.t)}">
+      <input class="v" value="${fmt(c.v)}">
+      <button class="ar up" title="Выше">↑</button>
+      <button class="ar dn" title="Ниже">↓</button>
+      <button class="ar rm" title="Удалить">✕</button>`;
+    const h = r.querySelector(".handle");
+    h.onmousedown = ()=>{ r.draggable = true; };
+    h.onmouseup = ()=>{ r.draggable = false; };
+    r.ondragstart = e=>{ dragFrom=i; r.classList.add("dragging"); e.dataTransfer.effectAllowed="move"; e.dataTransfer.setData("text/plain",String(i)); };
+    r.ondragend = ()=>{ r.draggable=false; clearMarks(); r.classList.remove("dragging"); };
+    r.ondragover = e=>{
+      if(dragFrom===null) return; e.preventDefault();
+      const b = r.getBoundingClientRect(), after = e.clientY > b.top + b.height/2;
+      clearMarks(); r.classList.add(after?"drop-after":"drop-before");
+    };
+    r.ondrop = e=>{
+      if(dragFrom===null) return; e.preventDefault();
+      const b = r.getBoundingClientRect(), after = e.clientY > b.top + b.height/2;
+      const to = i + (after?1:0), from = dragFrom; dragFrom = null; clearMarks();
+      move(from,to);
+    };
+    r.querySelector(".t").onchange = e=>{ c.t = e.target.value.trim()||c.t; save(); out(); };
+    r.querySelector(".v").onchange = e=>{
+      const n = parseFloat(e.target.value.replace(",","."));
+      if(!isNaN(n)) c.v = Math.max(0.5,Math.min(100,H(n)));
+      save(); render();
+    };
+    r.querySelector(".up").onclick = ()=>{ if(i>0) move(i,i-1); };
+    r.querySelector(".dn").onclick = ()=>{ if(i<cards.length-1) move(i,i+2); };
+    r.querySelector(".rm").onclick = ()=>{ if(confirm("Удалить карточку?\n"+c.t)){ cards.splice(i,1); save(); render(); } };
+    list.appendChild(r);
+  });
+  const st = $("status");
+  st.textContent = `карточек: ${cards.length}` + (bad?` · не по порядку: ${bad}`:" · порядок ок");
+  st.className = "status"+(bad?" bad":"");
+  out();
+}
+function clearMarks(){ document.querySelectorAll(".drop-before,.drop-after").forEach(x=>x.classList.remove("drop-before","drop-after")); }
+function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;"); }
+
+/* ---------- экспорт ---------- */
+function code(){
+  const q = s => JSON.stringify(s);
+  const rows = cards.map(c=>`  {v:${Math.round(c.v*100)/100}, t:${q(c.t)}${c.mine?", mine:1":""}}`);
+  return "const CARDS = [\n" + rows.join(",\n") + "\n];";
+}
+function out(){ $("code").value = code(); }
+$("copyBtn").onclick = async ()=>{
+  try{ await navigator.clipboard.writeText(code()); toast("Скопировано"); }
+  catch(e){ $("code").select(); document.execCommand("copy"); toast("Скопировано"); }
+};
+$("csvBtn").onclick = ()=>{
+  const csv = "﻿баллы;ситуация\n" + cards.map(c=>fmt(c.v)+';"'+c.t.replace(/"/g,'""')+'"').join("\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
+  a.download = "ne-povezlo-cards.csv"; a.click();
+};
+$("evenBtn").onclick = ()=>{
+  if(cards.length<2) return;
+  if(!confirm("Пересчитать баллы всех карточек ровно от 0,5 до 100 по текущему порядку?")) return;
+  const n = cards.length, step = 99.5/(n-1), k = 2;
+  if(n>199){ toast("Больше 199 карточек: шаг 0,5 не хватит"); return; }
+  cards.forEach((c,i)=>{ c.v = Math.round((0.5+i*step)*k)/k; });
+  cards[0].v = 0.5; cards[n-1].v = 100;
+  save(); render(); toast("Баллы пересчитаны");
+};
+$("resetBtn").onclick = ()=>{
+  if(!confirm("Вернуть исходный порядок и баллы? Твои правки пропадут.")) return;
+  cards = base(); save(); render();
+};
+$("addBtn").onclick = ()=>{
+  const t = $("newText").value.trim(); if(!t) return;
+  cards.push({v:100, t, mine:0});
+  { const r = assign(cards.length-1); if(!r.ok) toast("Нет места на шкале"); else if(r.shifted) toast("Соседние карточки сдвинулись на 0,5"); }
+  $("newText").value=""; save(); render(cards.length-1);
+  window.scrollTo({top:document.body.scrollHeight,behavior:"smooth"});
+};
+$("newText").onkeydown = e=>{ if(e.key==="Enter") $("addBtn").click(); };
+
+render();
+</script>
+</body>
+</html>
